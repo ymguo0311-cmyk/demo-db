@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-10">
+<div class="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-md">
+    <h1 class="text-2xl font-bold mb-6 text-gray-800">用户管理系统</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="space-y-4">
+            <h2 class="text-lg font-semibold text-gray-700">添加新用户</h2>
+            <input id="name" type="text" placeholder="姓名" class="w-full p-2 border rounded">
+            <input id="email" type="email" placeholder="邮箱" class="w-full p-2 border rounded">
+            <input id="age" type="number" placeholder="年龄" class="w-full p-2 border rounded">
+            <button onclick="addUser()" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">提交</button>
+        </div>
+
+        <div>
+            <h2 class="text-lg font-semibold text-gray-700 mb-4">用户列表</h2>
+            <table class="w-full text-left border-collapse">
+                <thead>
+                <tr class="border-b">
+                    <th class="py-2">姓名</th>
+                    <th class="py-2">邮箱</th>
+                </tr>
+                </thead>
+                <tbody id="userTable">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:8082/users';
+
+    // 页面加载时获取数据
+    async function fetchUsers() {
+        const res = await fetch(API_URL);
+        const users = await res.json();
+        const table = document.getElementById('userTable');
+        table.innerHTML = users.map(u => `
+                <tr class="border-b">
+                    <td class="py-2">${u.name}</td>
+                    <td class="py-2">${u.email}</td>
+                </tr>
+            `).join('');
+    }
+
+    // 提交数据
+    async function addUser() {
+        const user = {
+            name: document.getElementById('name').value,
+            email: document.getElementById('email').value,
+            age: parseInt(document.getElementById('age').value)
+        };
+
+        await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(user)
+        });
+
+        // 清空输入并刷新列表
+        document.getElementById('name').value = '';
+        document.getElementById('email').value = '';
+        document.getElementById('age').value = '';
+        fetchUsers();
+    }
+
+    fetchUsers();
+</script>
+</body>
+</html>

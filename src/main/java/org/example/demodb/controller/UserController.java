@@ -19,10 +19,15 @@ public class UserController {
     private UserRepository userRepository;
     
     // 查询所有用户
+
     @GetMapping
-    public ResponseEntity<List<User>> getAllUsers() {
-        List<User> users = userRepository.findAll();
-        return ResponseEntity.ok(users);
+    public List<User> getUsers(@RequestParam(required = false) String name) {
+        if (name != null && !name.isEmpty()) {
+            // 如果用户传了 name 参数，就按名字模糊查询
+            return userRepository.findByNameContaining(name);
+        }
+        // 否则，返回所有用户
+        return userRepository.findAll();
     }
     
     // 根据ID查询用户

@@ -8,7 +8,16 @@
 </head>
 <body class="bg-gray-100 p-10">
 <div class="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-md">
+
     <h1 class="text-2xl font-bold mb-6 text-gray-800">用户管理系统</h1>
+    
+    <!-- 搜索框区域 -->
+    <div class="flex items-center mb-6 space-x-4">
+        <input id="searchInput" type="text" placeholder="搜索姓名" class="p-2 border rounded w-64">
+        <button onclick="searchUsers()" class="bg-green-600 text-white p-2 rounded hover:bg-green-700">
+            搜索
+        </button>
+    </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div class="space-y-4">
@@ -16,7 +25,7 @@
             <input id="name" type="text" placeholder="姓名" class="w-full p-2 border rounded">
             <input id="email" type="email" placeholder="邮箱" class="w-full p-2 border rounded">
             <input id="age" type="number" placeholder="年龄" class="w-full p-2 border rounded">
-            <button onclick="addUser()" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">提交</button>
+            <button id="submitBtn" onclick="handleSubmit()" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">提交</button>
         </div>
 
         <div>
@@ -26,6 +35,7 @@
                 <tr class="border-b">
                     <th class="py-2">姓名</th>
                     <th class="py-2">邮箱</th>
+                    <th class="py-2">操作</th>
                 </tr>
                 </thead>
                 <tbody id="userTable">
@@ -38,40 +48,129 @@
 <script>
     const API_URL = 'http://localhost:8082/users';
 
-    // 页面加载时获取数据
-    async function fetchUsers() {
-        const res = await fetch(API_URL);
+    let editingUserId = null;
+    let currentSearchValue = '';
+
+    // 页面加载时获取数据，支持可选 name 筛选
+    async function fetchUsers(searchName = '') {
+        currentSearchValue = searchName;
+        let url = API_URL;
+        if (searchName && searchName.trim() !== '') {
+            url += '?name=' + encodeURIComponent(searchName.trim());
+        }
+        const res = await fetch(url);
         const users = await res.json();
         const table = document.getElementById('userTable');
         table.innerHTML = users.map(u => `
                 <tr class="border-b">
                     <td class="py-2">${u.name}</td>
                     <td class="py-2">${u.email}</td>
+                    <td class="py-2 space-x-2">
+                        <button class="bg-yellow-400 hover:bg-yellow-500 text-white px-2 py-1 rounded"
+                            onclick="editUser(${u.id}, '${escapeHtml(u.name)}', '${escapeHtml(u.email)}', ${u.age || 0})">编辑</button>
+                        <button class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded"
+                            onclick="deleteUser(${u.id})">删除</button>
+                    </td>
                 </tr>
             `).join('');
     }
 
-    // 提交数据
-    async function addUser() {
+    // 防 XSS 的简单转义
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    // 搜索事件
+    function searchUsers() {
+        const searchValue = document.getElementById('searchInput').value;
+        fetchUsers(searchValue);
+    }
+
+    // 删除用户
+    async function deleteUser(id) {
+        if (confirm('确定要删除该用户吗？')) {
+            await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+            fetchUsers(currentSearchValue);
+            // 如果正在编辑的就是被删除的用户，要重置表单
+            if (editingUserId === id) {
+                resetForm();
+            }
+        }
+    }
+
+    // 编辑用户
+    function editUser(id, name, email, age) {
+        document.getElementById('name').value = decodeHtml(name);
+        document.getElementById('email').value = decodeHtml(email);
+        document.getElementById('age').value = age ? age : '';
+        editingUserId = id;
+        const btn = document.getElementById('submitBtn');
+        btn.textContent = '保存修改';
+        btn.classList.remove('bg-blue-600','hover:bg-blue-700');
+        btn.classList.add('bg-green-600','hover:bg-green-700');
+    }
+
+    // 还原表单为添加模式
+    function resetForm() {
+        document.getElementById('name').value = '';
+        document.getElementById('email').value = '';
+        document.getElementById('age').value = '';
+        editingUserId = null;
+        const btn = document.getElementById('submitBtn');
+        btn.textContent = '提交';
+        btn.classList.remove('bg-green-600','hover:bg-green-700');
+        btn.classList.add('bg-blue-600','hover:bg-blue-700');
+    }
+
+    // 解码简单 HTML, 用于 editable 填充
+    function decodeHtml(text) {
+        var textarea = document.createElement('textarea');
+        textarea.innerHTML = text;
+        return textarea.value;
+    }
+
+    // 提交、保存按钮（区分新增和修改）
+    async function handleSubmit() {
         const user = {
             name: document.getElementById('name').value,
             email: document.getElementById('email').value,
             age: parseInt(document.getElementById('age').value)
         };
 
-        await fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(user)
-        });
-
-        // 清空输入并刷新列表
-        document.getElementById('name').value = '';
-        document.getElementById('email').value = '';
-        document.getElementById('age').value = '';
-        fetchUsers();
+        if (editingUserId) {
+            // 保存修改
+            await fetch(`${API_URL}/${editingUserId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(user)
+            });
+            resetForm();
+            fetchUsers(currentSearchValue);
+        } else {
+            // 新增
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(user)
+            });
+            resetForm();
+            fetchUsers(currentSearchValue);
+        }
     }
 
+    // 回车也能触发搜索
+    document.getElementById('searchInput').addEventListener('keydown', function(event) {
+        if (event.key === 'Enter') {
+            searchUsers();
+        }
+    });
+
+    // 初始加载全部用户
     fetchUsers();
 </script>
 </body>

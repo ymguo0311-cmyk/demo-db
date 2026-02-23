@@ -1,24 +1,56 @@
-# 🚀 Logistic 全栈管理系统 (Docker 版)
+# Full-Stack Logistics Management System
 
-这是一个基于 **Spring Boot + MySQL + Nginx** 的全栈管理系统，已实现完整的容器化部署。
+A containerized full-stack management system built with Spring Boot, MySQL, and Nginx, featuring complete Docker deployment support.
 
-## ✨ 功能特性
+## Features
 
-* **全栈 CRUD**：支持用户信息的增删改查。
-* **一键部署**：使用 Docker Compose 实现秒级环境搭建。
-* **前后端分离**：后端 Java API + 前端 Nginx 托管。
+- Full CRUD operations for user management
+- One-command deployment with Docker Compose
+- Decoupled frontend and backend architecture
+- Production-ready containerization
 
-## 🛠️ 技术栈
+## Tech Stack
 
-* **后端**: Java 17, Spring Boot, Spring Data JPA
-* **前端**: HTML5, JavaScript (Fetch API)
-* **数据库**: MySQL 8.0
-* **编排**: Docker, Docker Compose
+**Backend**: Java 17, Spring Boot, Spring Data JPA  
+**Frontend**: HTML5, JavaScript (Fetch API)  
+**Database**: MySQL 8.0  
+**Infrastructure**: Docker, Docker Compose
 
-## 🚀 如何运行
+## Getting Started
 
-1. **克隆项目**
-   ```bash
-   git clone https://github.com/ymguo0311-cmyk/demo-db.git
-   cd demo-db
-   ```
+### Prerequisites
+- Docker
+- Docker Compose
+
+### Installation
+
+1. Clone the repository
+```bash
+git clone https://github.com/ymguo0311-cmyk/demo-db.git
+cd demo-db
+```
+
+2. Start all services
+```bash
+docker-compose up -d
+```
+
+3. Access the application
+- Frontend: `http://localhost:8081`
+- Backend API: `http://localhost:8082`
+- Database: MySQL running on port 3306 (internal)
+
+## Architecture
+
+The system consists of three containerized services:
+- **MySQL Database**: Persistent data storage
+- **Spring Boot Backend**: REST API on port 8082
+- **Nginx Frontend**: Static web interface on port 8081
+
+Services are orchestrated with Docker Compose, ensuring proper startup order and health checks.
+
+
+
+## Development Notes
+
+This project was developed as a learning exercise in containerization and full-stack development with Docker.
